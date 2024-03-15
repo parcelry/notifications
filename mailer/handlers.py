@@ -1,0 +1,56 @@
+"""Event handlers: one mail per event."""
+import logging
+
+from mailer import events
+from mailer.mailer import MailError
+from mailer.templating import RenderError, render
+
+log = logging.getLogger("mailer.handlers")
+
+
+class Handler:
+    def __init__(self, database, core, mailer):
+        self.db = database
+        self.core = core
+        self.mailer = mailer
+
+    def handle(self, event):
+        if event.type not in events.HANDLED:
+            log.info("ignoring event %s %s", event.type, event.id)
+            return
+        data = event.data or {}
+        customer_id = data.get("customer_id")
+
+        with self.db.transaction() as cur:
+            cur.execute(
+                "INSERT INTO processed_events (event_id) VALUES (%s) ON CONFLICT DO NOTHING",
+                (str(event.id),),
+            )
+            if cur.rowcount == 0:
+                log.info("event %s already handled", event.id)
+                return
+
+            customer = self.core.get_customer(customer_id)
+            recipients = [(customer["contact_email"], customer["name"])]
+
+            cur.execute(
+                "SELECT subject, body FROM templates WHERE event_type = %s AND channel = 'email'",
+                (event.type,),
+            )
+            template = cur.fetchone()
+            for address, name in recipients:
+                status, error = "sent", None
+                try:
+                    subject, body = render(template, {
+                        "data": data, "customer": customer, "recipient_name": name,
+                    })
+                    self.mailer.send(address, subject, body)
+                except (MailError, RenderError) as exc:
+                    log.error("mail for event %s to %s failed: %s", event.id, address, exc)
+                    status, error = "failed", str(exc)
+                cur.execute(
+                    "INSERT INTO deliveries (customer_id, event_type, event_id, recipient, status, "
+                    "attempts, last_error, sent_at) "
+                    "VALUES (%s, %s, %s, %s, %s, 1, %s, CASE WHEN %s = 'sent' THEN now() END)",
+                    (customer_id, event.type, str(event.id), address, status, error, status),
+                )
