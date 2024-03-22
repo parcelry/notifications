@@ -20,6 +20,9 @@ class Handler:
             return
         data = event.data or {}
         customer_id = data.get("customer_id")
+        if not customer_id:
+            log.warning("event %s %s has no customer_id, dropped", event.type, event.id)
+            return
 
         with self.db.transaction() as cur:
             cur.execute(
