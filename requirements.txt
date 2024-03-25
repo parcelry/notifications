@@ -1,4 +1,4 @@
 psycopg2-binary==2.9.5
 Jinja2==3.1.2
 requests==2.28.2
-parcelry-common @ git+https://github.com/parcelry/parcelry-common@v1.0.0
+parcelry-common @ git+https://github.com/parcelry/parcelry-common@v1.1.0
