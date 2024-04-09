@@ -16,4 +16,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY mailer/ mailer/
 COPY migrations/ migrations/
 
-CMD ["python", "-m", "mailer.worker"]
+EXPOSE 8085
+
+CMD ["gunicorn", "-b", "0.0.0.0:8085", "mailer.app:app"]
