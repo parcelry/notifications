@@ -12,6 +12,7 @@ class Config:
         self.db_password = env("DB_PASSWORD", "")
 
         self.amqp_url = env("AMQP_URL", "amqp://guest:guest@localhost:5672/%2F")
+        self.jwt_secret = env("JWT_SECRET", "")
         self.internal_api_token = env("INTERNAL_API_TOKEN", "")
         self.core_api_url = env("CORE_API_URL", "http://core-api:8000").rstrip("/")
 
