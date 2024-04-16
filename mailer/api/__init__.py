@@ -1,3 +1,3 @@
-from mailer.api import health
+from mailer.api import deliveries, health
 
-BLUEPRINTS = (health.bp,)
+BLUEPRINTS = (health.bp, deliveries.bp)

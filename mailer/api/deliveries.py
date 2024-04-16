@@ -1,0 +1,67 @@
+from flask import Blueprint, jsonify, request
+
+from mailer.api.common import cursor, pagination, ts
+from mailer.auth import customer_scope, require_user
+from mailer.errors import ApiError
+
+bp = Blueprint("deliveries", __name__)
+
+CHANNELS = ("email",)
+STATUSES = ("pending", "sent", "failed", "dead")
+
+COLUMNS = ("id, customer_id, channel, event_type, event_id, recipient, status, "
+           "attempts, last_error, created_at, sent_at")
+
+
+def serialize(row):
+    return {
+        "id": str(row["id"]),
+        "customer_id": str(row["customer_id"]),
+        "channel": row["channel"],
+        "event_type": row["event_type"],
+        "event_id": row["event_id"],
+        "recipient": row["recipient"],
+        "status": row["status"],
+        "attempts": row["attempts"],
+        "last_error": row["last_error"],
+        "created_at": ts(row["created_at"]),
+        "sent_at": ts(row["sent_at"]),
+    }
+
+
+@bp.route("/v1/deliveries", methods=["GET"])
+@require_user
+def list_deliveries():
+    limit, offset = pagination()
+    clauses, params = [], []
+
+    customer_id = customer_scope(request.args.get("customer_id"))
+    if customer_id is not None:
+        clauses.append("customer_id = %s")
+        params.append(customer_id)
+
+    channel = request.args.get("channel")
+    if channel:
+        if channel not in CHANNELS:
+            raise ApiError(400, "invalid_filter", "channel must be one of: " + ", ".join(CHANNELS))
+        clauses.append("channel = %s")
+        params.append(channel)
+
+    status = request.args.get("status")
+    if status:
+        if status not in STATUSES:
+            raise ApiError(400, "invalid_filter", "status must be one of: " + ", ".join(STATUSES))
+        clauses.append("status = %s")
+        params.append(status)
+
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    with cursor() as cur:
+        cur.execute("SELECT count(*) AS n FROM deliveries" + where, params)
+        total = cur.fetchone()["n"]
+        cur.execute(
+            "SELECT " + COLUMNS + " FROM deliveries" + where +
+            " ORDER BY created_at DESC, id LIMIT %s OFFSET %s",
+            params + [limit, offset],
+        )
+        rows = cur.fetchall()
+    return jsonify({"items": [serialize(r) for r in rows], "total": total})
