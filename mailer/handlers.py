@@ -32,6 +32,9 @@ class Handler:
             if cur.rowcount == 0:
                 log.info("event %s already handled", event.id)
                 return
+            if not self._email_wanted(cur, customer_id, event.type):
+                log.info("customer %s does not want mail for %s", customer_id, event.type)
+                return
 
             customer = self.core.get_customer(customer_id)
             recipients = [(customer["contact_email"], customer["name"])]
@@ -57,3 +60,15 @@ class Handler:
                     "VALUES (%s, %s, %s, %s, %s, 1, %s, CASE WHEN %s = 'sent' THEN now() END)",
                     (customer_id, event.type, str(event.id), address, status, error, status),
                 )
+
+    def _email_wanted(self, cur, customer_id, event_type):
+        cur.execute(
+            "SELECT email_enabled, events FROM preferences WHERE customer_id = %s",
+            (customer_id,),
+        )
+        row = cur.fetchone()
+        if row is None:
+            return True
+        if not row["email_enabled"]:
+            return False
+        return (row["events"] or {}).get(event_type, True) is not False
