@@ -14,7 +14,7 @@ from mailer.config import Config
 from mailer.core import build_client
 from mailer.db import Database
 from mailer.handlers import Handler
-from mailer.mailer import SendGridMailer
+from mailer.mailer import SmtpMailer
 
 log = logging.getLogger("mailer.worker")
 
@@ -28,7 +28,7 @@ def main():
     handler = Handler(
         Database(config),
         build_client(config),
-        SendGridMailer(config.sendgrid_api_key, config.mail_from),
+        SmtpMailer(config.smtp_host, config.smtp_port, config.mail_from),
     )
     consumer = Consumer(
         config.amqp_url,

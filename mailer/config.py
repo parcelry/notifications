@@ -16,7 +16,8 @@ class Config:
         self.internal_api_token = env("INTERNAL_API_TOKEN", "")
         self.core_api_url = env("CORE_API_URL", "http://core-api:8000").rstrip("/")
 
-        self.sendgrid_api_key = env("SENDGRID_API_KEY", "")
+        self.smtp_host = env("SMTP_HOST", "localhost")
+        self.smtp_port = env_int("SMTP_PORT", 1025)
         self.mail_from = env("MAIL_FROM", "Parcelry <no-reply@parcelry.example>")
 
         self.log_level = env("LOG_LEVEL", "INFO")

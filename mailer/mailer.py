@@ -1,38 +1,38 @@
 import logging
+import smtplib
+from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 
-import requests
-
-log = logging.getLogger("mailer.sendgrid")
-
-SENDGRID_URL = "https://api.sendgrid.com/v3/mail/send"
+log = logging.getLogger("mailer.smtp")
 
 
 class MailError(Exception):
     pass
 
 
-class SendGridMailer:
-    def __init__(self, api_key, mail_from, timeout=10):
-        self.api_key = api_key
+class SmtpMailer:
+    """Plain SMTP, no auth and no TLS: the relay lives inside the cluster."""
+
+    def __init__(self, host, port, mail_from, timeout=10):
+        self.host = host
+        self.port = port
         self.mail_from = mail_from
         self.timeout = timeout
 
     def send(self, to, subject, body, headers=None):
-        payload = {
-            "personalizations": [{"to": [{"email": to}]}],
-            "from": {"email": self.mail_from},
-            "subject": subject,
-            "content": [{"type": "text/plain", "value": body}],
-        }
+        msg = EmailMessage()
+        msg["From"] = self.mail_from
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg["Date"] = formatdate(localtime=False)
+        msg["Message-ID"] = make_msgid(domain="parcelry.example")
+        for name, value in (headers or {}).items():
+            msg[name] = value
+        msg.set_content(body)
+
         try:
-            resp = requests.post(
-                SENDGRID_URL,
-                json=payload,
-                headers={"Authorization": "Bearer %s" % self.api_key},
-                timeout=self.timeout,
-            )
-        except requests.RequestException as exc:
-            raise MailError("sendgrid: %s" % exc) from exc
-        if resp.status_code >= 300:
-            raise MailError("sendgrid answered HTTP %d" % resp.status_code)
+            with smtplib.SMTP(self.host, self.port, timeout=self.timeout) as smtp:
+                smtp.send_message(msg)
+        except (smtplib.SMTPException, OSError) as exc:
+            raise MailError("smtp %s:%s: %s" % (self.host, self.port, exc)) from exc
         log.info("mail sent to=%s subject=%r", to, subject)
