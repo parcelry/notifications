@@ -2,7 +2,7 @@
 
 Sends transactional e-mail for the Parcelry platform. Consumes order events
 from RabbitMQ (queue `mailer.events`) and mails the customer's contact
-address through SendGrid.
+address over SMTP.
 
 ## Running
 
@@ -25,6 +25,8 @@ python -m mailer.worker
 | `CORE_API_URL`       | `http://core-api:8000`                   | |
 | `SENDGRID_API_KEY`   |                                          | API key for outbound mail |
 | `MAIL_FROM`          | `Parcelry <no-reply@parcelry.example>`   | |
+| `SMTP_HOST`          | `localhost`                              | |
+| `SMTP_PORT`          | `1025`                                   | |
 | `LOG_LEVEL`          | `INFO`                                   | |
 
 ## Migrations
