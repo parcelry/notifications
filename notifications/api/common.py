@@ -3,9 +3,9 @@ from contextlib import contextmanager
 import psycopg2.extras
 from flask import current_app, g, request
 
-from mailer import db
-from mailer.errors import ApiError
-from mailer.events import isoformat
+from notifications import db
+from notifications.errors import ApiError
+from notifications.events import isoformat
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 200

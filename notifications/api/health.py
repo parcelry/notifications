@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify
 
-from mailer.api.common import cursor
-from mailer.errors import error_response
+from notifications.api.common import cursor
+from notifications.errors import error_response
 
 bp = Blueprint("health", __name__)
 

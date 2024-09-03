@@ -1,7 +1,7 @@
 import unittest
 from contextlib import contextmanager
 
-from mailer.handlers import Handler
+from notifications.handlers import Handler
 
 
 class Event:

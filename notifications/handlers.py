@@ -1,9 +1,9 @@
 """Event handlers: one mail per event."""
 import logging
 
-from mailer import events
-from mailer.mailer import MailError
-from mailer.templating import RenderError, render
+from notifications import events
+from notifications.mailer import MailError
+from notifications.templating import RenderError, render
 
 log = logging.getLogger("mailer.handlers")
 

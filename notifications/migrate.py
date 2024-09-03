@@ -1,13 +1,13 @@
 """Apply SQL files from migrations/ in filename order.
 
-    python -m mailer.migrate
+    python -m notifications.migrate
 """
 import logging
 import os
 import sys
 
-from mailer import db
-from mailer.config import Config
+from notifications import db
+from notifications.config import Config
 
 log = logging.getLogger("mailer.migrate")
 

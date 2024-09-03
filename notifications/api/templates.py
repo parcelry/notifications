@@ -1,9 +1,9 @@
 from flask import Blueprint, jsonify
 
-from mailer import events
-from mailer.api.common import cursor, json_body, ts
-from mailer.auth import require_staff, require_user
-from mailer.errors import ApiError
+from notifications import events
+from notifications.api.common import cursor, json_body, ts
+from notifications.auth import require_staff, require_user
+from notifications.errors import ApiError
 
 bp = Blueprint("templates", __name__)
 

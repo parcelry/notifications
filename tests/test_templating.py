@@ -1,6 +1,6 @@
 import unittest
 
-from mailer import templating
+from notifications import templating
 
 
 class MoneyFilterTest(unittest.TestCase):

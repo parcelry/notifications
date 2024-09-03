@@ -7,8 +7,8 @@ class Config:
     def __init__(self):
         self.db_host = env("DB_HOST", "localhost")
         self.db_port = env_int("DB_PORT", 5432)
-        self.db_name = env("DB_NAME", "mailer")
-        self.db_user = env("DB_USER", "mailer")
+        self.db_name = env("DB_NAME", "notifications")
+        self.db_user = env("DB_USER", "notifications")
         self.db_password = env("DB_PASSWORD", "")
 
         self.amqp_url = env("AMQP_URL", "amqp://guest:guest@localhost:5672/%2F")

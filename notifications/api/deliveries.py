@@ -1,8 +1,8 @@
 from flask import Blueprint, jsonify, request
 
-from mailer.api.common import cursor, pagination, ts
-from mailer.auth import customer_scope, require_user
-from mailer.errors import ApiError
+from notifications.api.common import cursor, pagination, ts
+from notifications.auth import customer_scope, require_user
+from notifications.errors import ApiError
 
 bp = Blueprint("deliveries", __name__)
 

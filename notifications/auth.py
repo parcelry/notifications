@@ -5,7 +5,7 @@ import uuid
 import jwt
 from flask import current_app, g, request
 
-from mailer.errors import ApiError
+from notifications.errors import ApiError
 
 ISSUER = "parcelry-core"
 STAFF = "staff"

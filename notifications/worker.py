@@ -1,6 +1,6 @@
 """Worker process: consumes events and sends mail.
 
-    python -m mailer.worker
+    python -m notifications.worker
 """
 import logging
 import signal
@@ -9,12 +9,12 @@ import sys
 from parcelry_common import logging as common_logging
 from parcelry_common.events import Consumer
 
-from mailer import events
-from mailer.config import Config
-from mailer.core import build_client
-from mailer.db import Database
-from mailer.handlers import Handler
-from mailer.mailer import SmtpMailer
+from notifications import events
+from notifications.config import Config
+from notifications.core import build_client
+from notifications.db import Database
+from notifications.handlers import Handler
+from notifications.mailer import SmtpMailer
 
 log = logging.getLogger("mailer.worker")
 

@@ -10,7 +10,7 @@ psycopg2.extras.register_uuid()
 
 
 def connect(config):
-    conn = psycopg2.connect(connect_timeout=5, application_name="mailer", **config.db_params)
+    conn = psycopg2.connect(connect_timeout=5, application_name="notifications", **config.db_params)
     conn.autocommit = False
     return conn
 

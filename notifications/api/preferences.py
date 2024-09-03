@@ -1,10 +1,10 @@
 from flask import Blueprint, jsonify, request
 from psycopg2.extras import Json
 
-from mailer import events
-from mailer.api.common import cursor, json_body, ts
-from mailer.auth import require_user, required_customer
-from mailer.errors import ApiError
+from notifications import events
+from notifications.api.common import cursor, json_body, ts
+from notifications.auth import require_user, required_customer
+from notifications.errors import ApiError
 
 bp = Blueprint("preferences", __name__)
 

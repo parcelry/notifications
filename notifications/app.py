@@ -2,16 +2,16 @@ import logging
 
 from flask import Flask
 
-from mailer import errors
-from mailer.api import BLUEPRINTS
-from mailer.api.common import close_connection
-from mailer.config import Config
+from notifications import errors
+from notifications.api import BLUEPRINTS
+from notifications.api.common import close_connection
+from notifications.config import Config
 
 
 def create_app(config=None):
     config = config or Config()
 
-    app = Flask("mailer")
+    app = Flask("notifications")
     app.config["SETTINGS"] = config
     app.config["JWT_SECRET"] = config.jwt_secret
     app.json.sort_keys = False
