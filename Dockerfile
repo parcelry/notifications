@@ -13,9 +13,9 @@ RUN apt-get update \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY mailer/ mailer/
+COPY notifications/ notifications/
 COPY migrations/ migrations/
 
 EXPOSE 8085
 
-CMD ["gunicorn", "-b", "0.0.0.0:8085", "mailer.app:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:8085", "notifications.app:app"]
