@@ -38,6 +38,12 @@ class Handler:
 
             customer = self.core.get_customer(customer_id)
             recipients = [(customer["contact_email"], customer["name"])]
+            order = None
+            if event.type in events.SHIP_TO_EVENTS:
+                order = self.core.get_order(data["order_id"])
+                consignee = order.get("ship_to") or {}
+                if consignee.get("email"):
+                    recipients.append((consignee["email"], consignee.get("name")))
 
             cur.execute(
                 "SELECT subject, body FROM templates WHERE event_type = %s AND channel = 'email'",
@@ -49,6 +55,7 @@ class Handler:
                 try:
                     subject, body = render(template, {
                         "data": data, "customer": customer, "recipient_name": name,
+                        "order": order,
                     })
                     self.mailer.send(address, subject, body)
                 except (MailError, RenderError) as exc:
