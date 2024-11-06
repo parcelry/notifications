@@ -22,6 +22,9 @@ class Config:
 
         self.log_level = env("LOG_LEVEL", "INFO")
 
+        # Tuning knobs, not set in any environment by default.
+        self.core_cache_seconds = env_int("CORE_CACHE_SECONDS", 60)
+
     @property
     def db_params(self):
         return {

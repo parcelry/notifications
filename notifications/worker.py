@@ -11,7 +11,7 @@ from parcelry_common.events import Consumer
 
 from notifications import events
 from notifications.config import Config
-from notifications.core import build_client
+from notifications.core import CoreDirectory, build_client
 from notifications.db import Database
 from notifications.handlers import Handler
 from notifications.mailer import SmtpMailer
@@ -27,7 +27,7 @@ def main():
 
     handler = Handler(
         Database(config),
-        build_client(config),
+        CoreDirectory(build_client(config), ttl=config.core_cache_seconds),
         SmtpMailer(config.smtp_host, config.smtp_port, config.mail_from),
     )
     consumer = Consumer(
