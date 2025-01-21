@@ -6,7 +6,8 @@ from notifications.errors import ApiError
 
 bp = Blueprint("deliveries", __name__)
 
-CHANNELS = ("email",)
+# sms is in the schema but nothing is sent on it
+CHANNELS = ("email", "webhook")
 STATUSES = ("pending", "sent", "failed", "dead")
 
 COLUMNS = ("id, customer_id, channel, event_type, event_id, recipient, status, "
