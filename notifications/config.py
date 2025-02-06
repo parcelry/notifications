@@ -20,9 +20,12 @@ class Config:
         self.smtp_port = env_int("SMTP_PORT", 1025)
         self.mail_from = env("MAIL_FROM", "Parcelry <no-reply@parcelry.example>")
 
+        self.webhook_timeout = float(env("WEBHOOK_TIMEOUT_SECONDS", "5"))
         self.log_level = env("LOG_LEVEL", "INFO")
 
         # Tuning knobs, not set in any environment by default.
+        self.retry_base_seconds = env_int("RETRY_BASE_SECONDS", 30)
+        self.retry_poll_seconds = float(env("RETRY_POLL_SECONDS", "5"))
         self.core_cache_seconds = env_int("CORE_CACHE_SECONDS", 60)
 
     @property

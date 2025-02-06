@@ -1,4 +1,4 @@
-"""Worker process: consumes events and sends mail.
+"""Worker process: event consumer plus the retry job.
 
     python -m notifications.worker
 """
@@ -13,39 +13,61 @@ from notifications import events
 from notifications.config import Config
 from notifications.core import CoreDirectory, build_client
 from notifications.db import Database
-from notifications.handlers import Handler
+from notifications.deliver import Deliverer
+from notifications.dispatch import Dispatcher
 from notifications.mailer import SmtpMailer
+from notifications.retry import RetryJob
+from notifications.store import Store
+from notifications.webhooks import WebhookSender
 
 log = logging.getLogger("mailer.worker")
 
 QUEUE = "mailer.events"
 
 
+def build_deliverer(config, core):
+    store = Store(Database(config))
+    deliverer = Deliverer(
+        store=store,
+        core=core,
+        mailer=SmtpMailer(config.smtp_host, config.smtp_port, config.mail_from),
+        webhook_sender=WebhookSender(timeout=config.webhook_timeout),
+        retry_base_seconds=config.retry_base_seconds,
+    )
+    return store, deliverer
+
+
 def main():
     config = Config()
     common_logging.setup(config.log_level)
 
-    handler = Handler(
-        Database(config),
-        CoreDirectory(build_client(config), ttl=config.core_cache_seconds),
-        SmtpMailer(config.smtp_host, config.smtp_port, config.mail_from),
-    )
+    core = CoreDirectory(build_client(config), ttl=config.core_cache_seconds)
+
+    store, deliverer = build_deliverer(config, core)
+    retry_job = RetryJob(store, deliverer, poll_seconds=config.retry_poll_seconds)
+    dispatcher = Dispatcher(store, deliverer)
+
     consumer = Consumer(
         config.amqp_url,
         QUEUE,
         list(events.BINDINGS),
-        handler.handle,
+        dispatcher.handle,
     )
 
     def shutdown(signum, frame):
         log.info("signal %s received, shutting down", signum)
+        retry_job.stop(timeout=0)
         consumer.stop()
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
 
+    retry_job.start()
     log.info("consuming %s", QUEUE)
-    consumer.run_forever()
+    try:
+        consumer.run_forever()
+    finally:
+        retry_job.stop()
     return 0
 
 
