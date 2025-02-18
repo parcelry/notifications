@@ -22,10 +22,14 @@ from notifications.webhooks import WebhookSender
 
 log = logging.getLogger("mailer.worker")
 
+# Kept from when this service was the mailer; renaming a queue means
+# draining it first, which nobody has needed badly enough.
 QUEUE = "mailer.events"
 
 
 def build_deliverer(config, core):
+    """Own DB connection per caller: one for the consumer thread, one for
+    the retry thread."""
     store = Store(Database(config))
     deliverer = Deliverer(
         store=store,
@@ -43,8 +47,10 @@ def main():
 
     core = CoreDirectory(build_client(config), ttl=config.core_cache_seconds)
 
+    retry_store, retry_deliverer = build_deliverer(config, core)
+    retry_job = RetryJob(retry_store, retry_deliverer, poll_seconds=config.retry_poll_seconds)
+
     store, deliverer = build_deliverer(config, core)
-    retry_job = RetryJob(store, deliverer, poll_seconds=config.retry_poll_seconds)
     dispatcher = Dispatcher(store, deliverer)
 
     consumer = Consumer(
