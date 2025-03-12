@@ -1,7 +1,7 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, g, jsonify, request
 
 from notifications.api.common import cursor, pagination, ts
-from notifications.auth import customer_scope, require_user
+from notifications.auth import customer_scope, parse_uuid, require_user
 from notifications.errors import ApiError
 
 bp = Blueprint("deliveries", __name__)
@@ -66,3 +66,34 @@ def list_deliveries():
         )
         rows = cur.fetchall()
     return jsonify({"items": [serialize(r) for r in rows], "total": total})
+
+
+@bp.route("/v1/deliveries/<delivery_id>/retry", methods=["POST"])
+@require_user
+def retry_delivery(delivery_id):
+    try:
+        delivery_id = parse_uuid(delivery_id, "id")
+    except ApiError:
+        raise ApiError(404, "not_found", "delivery not found")
+
+    sql = "SELECT " + COLUMNS + " FROM deliveries WHERE id = %s"
+    params = [delivery_id]
+    if not g.user.is_staff:
+        sql += " AND customer_id = %s"
+        params.append(g.user.customer_id)
+
+    with cursor() as cur:
+        cur.execute(sql + " FOR UPDATE", params)
+        row = cur.fetchone()
+        if row is None:
+            raise ApiError(404, "not_found", "delivery not found")
+        if row["status"] == "sent":
+            raise ApiError(409, "already_sent", "delivery was already sent")
+        # Only queues it: the worker's retry job does the sending.
+        cur.execute(
+            "UPDATE deliveries SET status = 'pending', next_attempt_at = now() "
+            "WHERE id = %s RETURNING " + COLUMNS,
+            (delivery_id,),
+        )
+        row = cur.fetchone()
+    return jsonify(serialize(row)), 202
