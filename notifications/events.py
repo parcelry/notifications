@@ -6,6 +6,8 @@ ORDER_CONFIRMED = "order.confirmed"
 ORDER_CANCELLED = "order.cancelled"
 SHIPMENT_SHIPPED = "shipment.shipped"
 SHIPMENT_DELIVERED = "shipment.delivered"
+SHIPMENT_EXCEPTION = "shipment.exception"
+STOCK_LOW = "stock.low"
 
 # Events that produce notifications.
 HANDLED = (
@@ -13,6 +15,8 @@ HANDLED = (
     ORDER_CANCELLED,
     SHIPMENT_SHIPPED,
     SHIPMENT_DELIVERED,
+    SHIPMENT_EXCEPTION,
+    STOCK_LOW,
 )
 
 # Bound to the queue but only logged.
@@ -24,7 +28,7 @@ BINDINGS = HANDLED + LOGGED_ONLY
 SHIP_TO_EVENTS = (SHIPMENT_SHIPPED, SHIPMENT_DELIVERED)
 
 # The e-mail needs the order from core-api (order number, ship_to).
-ORDER_LOOKUP_EVENTS = (SHIPMENT_SHIPPED, SHIPMENT_DELIVERED)
+ORDER_LOOKUP_EVENTS = (SHIPMENT_SHIPPED, SHIPMENT_DELIVERED, SHIPMENT_EXCEPTION)
 
 
 def isoformat(value):
