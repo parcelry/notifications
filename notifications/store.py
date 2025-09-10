@@ -162,6 +162,18 @@ class Store:
                 (status, attempts, error, next_attempt_at, recipient, delivery_id),
             )
 
+    def defer(self, delivery_id, error, next_attempt_at):
+        """Keep the delivery pending without counting an attempt."""
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                UPDATE deliveries
+                   SET status = 'pending', last_error = %s, next_attempt_at = %s
+                 WHERE id = %s
+                """,
+                (error, next_attempt_at, delivery_id),
+            )
+
     def discard(self, delivery_id):
         with self._cursor() as cur:
             cur.execute("DELETE FROM deliveries WHERE id = %s", (delivery_id,))

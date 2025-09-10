@@ -1,7 +1,7 @@
 """One attempt at sending a stored delivery."""
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 
@@ -14,9 +14,14 @@ from notifications.webhooks import WebhookError
 
 log = logging.getLogger("mailer.deliver")
 
+# How long a delivery waits when core-api could not be asked for the
+# customer. These do not count as attempts.
+CORE_RETRY_SECONDS = 30
+
 SENT = "sent"
 FAILED = "failed"
 DEAD = "dead"
+PENDING = "pending"
 DISCARDED = "discarded"
 
 
@@ -57,7 +62,11 @@ class Deliverer:
                     # channel can only come from manual inserts.
                     raise PermanentError("channel %s is not supported" % row["channel"])
             except CoreUnavailable as exc:
-                return self._failed(row, "core-api unavailable: %s" % exc)
+                log.warning("delivery %s: core-api unavailable (%s), staying pending",
+                            row["id"], exc)
+                self.store.defer(row["id"], "core-api unavailable: %s" % exc,
+                                 self.now() + timedelta(seconds=CORE_RETRY_SECONDS))
+                return PENDING
             except PermanentError as exc:
                 log.warning("delivery %s: %s, giving up", row["id"], exc)
                 self.store.mark_failed(row["id"], DEAD, row["attempts"] + 1, str(exc), None)
