@@ -10,7 +10,7 @@ bp = Blueprint("deliveries", __name__)
 CHANNELS = ("email", "webhook")
 STATUSES = ("pending", "sent", "failed", "dead")
 
-COLUMNS = ("id, customer_id, channel, event_type, event_id, recipient, status, "
+COLUMNS = ("id, customer_id, channel, event_type, event_id, order_id, recipient, status, "
            "attempts, last_error, created_at, sent_at")
 
 
@@ -21,6 +21,7 @@ def serialize(row):
         "channel": row["channel"],
         "event_type": row["event_type"],
         "event_id": row["event_id"],
+        "order_id": str(row["order_id"]) if row["order_id"] else None,
         "recipient": row["recipient"],
         "status": row["status"],
         "attempts": row["attempts"],
@@ -54,6 +55,15 @@ def list_deliveries():
             raise ApiError(400, "invalid_filter", "status must be one of: " + ", ".join(STATUSES))
         clauses.append("status = %s")
         params.append(status)
+
+    order_id = request.args.get("order_id")
+    if order_id:
+        try:
+            order_id = parse_uuid(order_id, "order_id")
+        except ApiError:
+            raise ApiError(400, "invalid_filter", "order_id must be a UUID")
+        clauses.append("order_id = %s")
+        params.append(order_id)
 
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     with cursor() as cur:

@@ -90,6 +90,7 @@ class Dispatcher:
                     recipient_key=item.recipient_key,
                     payload=payload,
                     recipient=item.recipient,
+                    order_id=as_uuid(data.get("order_id")),
                     subscription_id=item.subscription_id,
                 )
                 if delivery_id is None:

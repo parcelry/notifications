@@ -78,7 +78,7 @@ class Store:
     # -- deliveries ------------------------------------------------------
 
     def create_delivery(self, event_id, event_type, customer_id, channel, recipient_key,
-                        payload, recipient="", subscription_id=None):
+                        payload, recipient="", order_id=None, subscription_id=None):
         """Insert a pending delivery unless this (event, channel, recipient)
         was recorded before. Returns the new id, or None for a duplicate."""
         with self._cursor() as cur:
@@ -95,12 +95,12 @@ class Store:
             cur.execute(
                 """
                 INSERT INTO deliveries
-                    (customer_id, channel, event_type, event_id, recipient,
+                    (customer_id, channel, event_type, event_id, order_id, recipient,
                      recipient_key, subscription_id, payload)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (customer_id, channel, event_type, event_id, recipient,
+                (customer_id, channel, event_type, event_id, order_id, recipient,
                  recipient_key, subscription_id, payload),
             )
             return cur.fetchone()["id"]
@@ -113,7 +113,7 @@ class Store:
         with self._cursor() as cur:
             cur.execute(
                 """
-                SELECT id, customer_id, channel, event_type, event_id, recipient,
+                SELECT id, customer_id, channel, event_type, event_id, order_id, recipient,
                        recipient_key, subscription_id, payload, status, attempts
                   FROM deliveries
                  WHERE id = %s AND status IN ('pending', 'failed')

@@ -124,8 +124,8 @@ class Deliverer:
             raise PermanentError("customer %s not found in core-api" % row["customer_id"])
 
         order = None
-        if row["event_type"] in events.ORDER_LOOKUP_EVENTS and data.get("order_id"):
-            order = self.core.get_order(data["order_id"])
+        if row["event_type"] in events.ORDER_LOOKUP_EVENTS and row["order_id"] is not None:
+            order = self.core.get_order(row["order_id"])
 
         contact_email = (customer.get("contact_email") or "").strip()
         if row["recipient_key"] == SHIP_TO:
