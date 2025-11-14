@@ -1,4 +1,4 @@
-from jinja2 import Environment, StrictUndefined, TemplateError
+from jinja2 import Environment, TemplateError
 
 
 class RenderError(Exception):
@@ -18,7 +18,7 @@ def money(cents):
 
 
 # autoescape is off: mails are plain text.
-_env = Environment(autoescape=False, undefined=StrictUndefined)
+_env = Environment(autoescape=False)
 _env.filters["money"] = money
 
 
