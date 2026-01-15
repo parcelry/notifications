@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 
-from notifications import events
+from notifications import events, templating
 from notifications.api.common import cursor, json_body, ts
 from notifications.auth import require_staff, require_user
 from notifications.errors import ApiError
@@ -46,6 +46,11 @@ def put_template(event_type):
         raise ApiError(422, "validation_error", "body is required")
     if len(subject) > MAX_SUBJECT or len(text) > MAX_BODY:
         raise ApiError(422, "validation_error", "template is too long")
+    for field, source in (("subject", subject), ("body", text)):
+        try:
+            templating.validate(source)
+        except templating.RenderError as exc:
+            raise ApiError(422, "invalid_template", "%s: %s" % (field, exc))
 
     with cursor() as cur:
         cur.execute(
