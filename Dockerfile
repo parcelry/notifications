@@ -20,6 +20,9 @@ RUN pip install -r requirements.txt
 COPY notifications/ notifications/
 COPY migrations/ migrations/
 
+RUN useradd --system --uid 10001 --no-create-home mailer
+USER 10001
+
 EXPOSE 8085
 
 CMD ["gunicorn", "-b", "0.0.0.0:8085", "--workers", "2", "--access-logfile", "-", "notifications.app:app"]
