@@ -234,3 +234,16 @@ class RetryTest(WorkerTestCase):
         self.make_due()
         self.assertEqual(list(self.retry.run_once().values()), ["dead"])
         self.assertEqual(self.deliveries()[0]["last_error"], "webhook subscription was deleted")
+
+    def test_locked_delivery_is_skipped(self):
+        self.mailer.fail = True
+        self.dispatcher.handle(fakes.stock_low())
+        self.make_due()
+        delivery_id = self.deliveries()[0]["id"]
+
+        other = Store(Database(self.config))
+        self.addCleanup(other.db.close)
+        with other.transaction():
+            self.assertIsNotNone(other.claim(delivery_id))
+            self.assertEqual(self.retry.run_once(), {})
+        self.assertEqual(len(self.retry.run_once()), 1)

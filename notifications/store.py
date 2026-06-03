@@ -108,7 +108,8 @@ class Store:
     def claim(self, delivery_id):
         """Lock an unfinished delivery for the rest of the transaction.
 
-        Returns None when it is finished or gone.
+        Returns None when it is finished, gone, or another thread or
+        instance is working on it right now.
         """
         with self._cursor() as cur:
             cur.execute(
@@ -117,7 +118,7 @@ class Store:
                        recipient_key, subscription_id, payload, status, attempts
                   FROM deliveries
                  WHERE id = %s AND status IN ('pending', 'failed')
-                   FOR UPDATE
+                   FOR UPDATE SKIP LOCKED
                 """,
                 (delivery_id,),
             )
