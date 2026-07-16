@@ -16,6 +16,9 @@ MIGRATIONS_DIR = os.environ.get(
     os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations"),
 )
 
+# Arbitrary constant, only has to be the same in every instance.
+LOCK_KEY = 77140931
+
 
 def pending(cur, directory):
     cur.execute(
@@ -37,14 +40,22 @@ def run(config, directory=MIGRATIONS_DIR):
     applied = []
     try:
         with conn.cursor() as cur:
-            for filename in pending(cur, directory):
-                with open(os.path.join(directory, filename), encoding="utf-8") as fh:
-                    sql = fh.read()
-                log.info("applying %s", filename)
-                cur.execute(sql)
-                cur.execute("INSERT INTO schema_migrations (filename) VALUES (%s)", (filename,))
+            # Both deployments run migrate on start-up; make them queue up.
+            cur.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
+            conn.commit()
+            try:
+                for filename in pending(cur, directory):
+                    with open(os.path.join(directory, filename), encoding="utf-8") as fh:
+                        sql = fh.read()
+                    log.info("applying %s", filename)
+                    cur.execute(sql)
+                    cur.execute("INSERT INTO schema_migrations (filename) VALUES (%s)", (filename,))
+                    conn.commit()
+                    applied.append(filename)
+            finally:
+                conn.rollback()
+                cur.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
                 conn.commit()
-                applied.append(filename)
     finally:
         conn.close()
     return applied
