@@ -46,4 +46,6 @@ def render(template, context):
     """Render a templates row, returns (subject, body)."""
     subject = render_string(template["subject"], context)
     body = render_string(template["body"], context)
-    return subject.strip(), body
+    # A subject must stay on one line.
+    subject = " ".join(subject.split())
+    return subject, body

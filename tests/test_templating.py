@@ -39,6 +39,12 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(subject, "Hi")
         self.assertEqual(body, "xy")
 
+    def test_subject_is_single_line(self):
+        subject, _ = templating.render(
+            {"subject": "Order\n{{ n }}\r\nBcc: someone@else.example", "body": "b"}, {"n": "1"})
+        self.assertNotIn("\n", subject)
+        self.assertNotIn("\r", subject)
+
     def test_sandbox_blocks_attribute_tricks(self):
         template = {"subject": "s", "body": "{{ ''.__class__.__mro__[1].__subclasses__() }}"}
         with self.assertRaises(templating.RenderError):
