@@ -132,7 +132,7 @@ class Deliverer:
             ship_to = (order or {}).get("ship_to") or data.get("ship_to") or {}
             recipient = (ship_to.get("email") or "").strip()
             recipient_name = ship_to.get("name") or customer.get("name")
-            if not recipient:
+            if not recipient or recipient.lower() == contact_email.lower():
                 return None
         else:
             recipient = contact_email
