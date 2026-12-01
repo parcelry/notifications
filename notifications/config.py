@@ -21,7 +21,7 @@ class Config:
         self.mail_from = env("MAIL_FROM", "Parcelry <no-reply@parcelry.example>")
 
         self.webhook_timeout = float(env("WEBHOOK_TIMEOUT_SECONDS", "5"))
-        self.log_level = env("LOG_LEVEL", "INFO")
+        self.log_level = (env("LOG_LEVEL", "INFO") or "INFO").upper()
 
         # Tuning knobs, not set in any environment by default.
         self.retry_base_seconds = env_int("RETRY_BASE_SECONDS", 30)
